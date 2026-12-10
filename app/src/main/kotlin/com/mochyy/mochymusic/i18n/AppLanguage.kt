@@ -12,7 +12,6 @@ import android.os.LocaleList
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.toMutablePreferences
 import com.mochyy.mochymusic.constants.AppLanguageKey
 import com.mochyy.mochymusic.constants.SYSTEM_DEFAULT
 import com.mochyy.mochymusic.utils.dataStore
