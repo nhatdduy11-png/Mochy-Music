@@ -9,8 +9,10 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.toMutablePreferences
 import com.mochyy.mochymusic.constants.AppLanguageKey
 import com.mochyy.mochymusic.constants.SYSTEM_DEFAULT
 import com.mochyy.mochymusic.utils.dataStore
@@ -70,14 +72,17 @@ object AppLanguage {
         base.createConfigurationContext(Configuration().apply { setLocales(uiLocales(base)) })
 
     // migrate a legacy choice from befor android 13 once unless the platform already has an override, android's per app setting is then the only authority on 13 and up including system settings
-    fun initialize(application: Application) {
+    fun initialize(application: Application): Preferences {
+        var initialPreferences = runBlocking(Dispatchers.IO) { application.dataStore.data.first() }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val prefs = runBlocking(Dispatchers.IO) { application.dataStore.data.first() }
-            if (prefs[migratedToPlatformKey] != true) {
-                val previous = prefs[AppLanguageKey]
+            if (initialPreferences[migratedToPlatformKey] != true) {
+                val previous = initialPreferences[AppLanguageKey]
                 // Mark first, so a platform-triggered recreation cannot repeat migration.
                 runBlocking(Dispatchers.IO) {
                     application.dataStore.edit { it[migratedToPlatformKey] = true }
+                }
+                initialPreferences = initialPreferences.toMutablePreferences().apply {
+                    this[migratedToPlatformKey] = true
                 }
                 val manager = application.getSystemService(LocaleManager::class.java)
                 if (manager.applicationLocales.isEmpty && !previous.isNullOrBlank() && previous != SYSTEM_DEFAULT) {
@@ -86,6 +91,7 @@ object AppLanguage {
             }
         }
         refreshApplicationResources(application)
+        return initialPreferences
     }
 
     /** Keep application-context UI, such as notifications, consistent on older Android too. */

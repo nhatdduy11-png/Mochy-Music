@@ -14,10 +14,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.toMutablePreferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.mochyy.mochymusic.extensions.toEnum
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
@@ -49,9 +49,12 @@ object PreferencesCache {
 
     val snapshot: State<Preferences> get() = snapshotState
 
-    fun start(context: Context, scope: CoroutineScope) {
+    fun start(context: Context, scope: CoroutineScope, initialPreferences: Preferences) {
         val store = context.applicationContext.dataStore
-        scope.launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+        plain = initialPreferences
+        warm = true
+        snapshotState.value = initialPreferences
+        scope.launch(Dispatchers.IO) {
             store.data.collect { prefs ->
                 plain = prefs
                 warm = true

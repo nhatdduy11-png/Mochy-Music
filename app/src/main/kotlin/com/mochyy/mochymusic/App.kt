@@ -81,14 +81,14 @@ class App : Application(), SingletonImageLoader.Factory {
         com.mochyy.mochymusic.playback.StoragePlaces.cleanUpLeftovers(this)
         super.onCreate()
 
-        AppLanguage.initialize(this)
+        val initialPreferences = AppLanguage.initialize(this)
         CrashHandler.install(this)
 
         if (BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "fast") {
             Timber.plant(Timber.DebugTree())
         }
 
-        PreferencesCache.start(this, applicationScope)
+        PreferencesCache.start(this, applicationScope, initialPreferences)
         com.mochyy.mochymusic.profiles.ProfileIdentity.start(this, applicationScope)
         if (!isTelevision() && isMainProcess(this)) AppFonts.start(this, applicationScope)
         // tokens saved before the vault existed are sealed on the first start after the update
