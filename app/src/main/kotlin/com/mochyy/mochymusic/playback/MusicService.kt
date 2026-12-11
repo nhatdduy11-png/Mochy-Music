@@ -4533,14 +4533,19 @@ class MusicService :
     // swaps a music video for its studio upload when the setting is on, even when the stream pack ignores preferStudio
     private suspend fun resolveAudioStreamWithStudio(mediaId: String): Result<com.mochyy.mochymusic.module.catalog.BackendAudioStream> {
         val metered = connectivityManager.isActiveNetworkMetered
+        var longFormVideo = false
         if (studioForVideos) {
             val meta = currentMediaMetadata.value?.takeIf { it.id == mediaId }
             val dbSong = if (meta?.isVideoSong == true) null else database.song(mediaId).first()
             val isVideo = meta?.isVideoSong == true || dbSong?.song?.isVideo == true
+            val durationSeconds = meta?.duration?.takeIf { it > 0 }
+                ?: dbSong?.song?.duration?.takeIf { it > 0 }
+                ?: 0
+            longFormVideo = isVideo && durationSeconds >= 60 * 60
             if (isVideo) {
                 val title = meta?.title ?: dbSong?.song?.title
                 val artist = (meta?.artists?.firstOrNull()?.name ?: dbSong?.artists?.firstOrNull()?.name)?.removeSuffix(" - Topic")
-                val studioId = if (!title.isNullOrBlank() && !artist.isNullOrBlank()) {
+                val studioId = if (!longFormVideo && !title.isNullOrBlank() && !artist.isNullOrBlank()) {
                     studioIds[mediaId]?.takeIf { it.isNotEmpty() } ?: run {
                         com.mochyy.mochymusic.utils.SongVersions.songVersionId(title, artist)
                             ?.takeIf { it != mediaId }
@@ -4566,10 +4571,10 @@ class MusicService :
             videoId = mediaId,
             quality = streamQuality.name,
             networkMetered = metered,
-            preferStudio = studioForVideos,
+            preferStudio = studioForVideos && !longFormVideo,
         )
         val data = first.getOrNull() ?: return first
-        if (!studioForVideos || data.fromStudio || !data.fromMusicVideo) return first
+        if (!studioForVideos || longFormVideo || data.fromStudio || !data.fromMusicVideo) return first
         val title = data.title?.takeIf { it.isNotBlank() } ?: return first
         val artist = data.author?.removeSuffix(" - Topic")?.takeIf { it.isNotBlank() } ?: return first
         val studioId = studioIds[mediaId]?.takeIf { it.isNotEmpty() } ?: run {
