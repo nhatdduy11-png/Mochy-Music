@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -27,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
 import com.mochyy.mochymusic.LocalPlayerConnection
@@ -106,13 +106,13 @@ fun LibrarySongsScreen(
     @Suppress("UNUSED_PARAMETER") pureBlack: Boolean = false,
 ) {
     val viewModel: LibraryHomeViewModel = hiltViewModel()
-    val songs by viewModel.songs.collectAsState()
+    val songs by viewModel.songs.collectAsStateWithLifecycle()
     val playerConnection = LocalPlayerConnection.current ?: return
     val menuState = LocalMenuState.current
     val title = stringResource(R.string.lib_all_songs_title)
-    val nowPlaying = playerConnection.mediaMetadata.collectAsState()
-    val isPlaying = playerConnection.isEffectivelyPlaying.collectAsState()
-    val currentQueue by playerConnection.queueTitle.collectAsState()
+    val nowPlaying = playerConnection.mediaMetadata.collectAsStateWithLifecycle()
+    val isPlaying = playerConnection.isEffectivelyPlaying.collectAsStateWithLifecycle()
+    val currentQueue by playerConnection.queueTitle.collectAsStateWithLifecycle()
 
     var query by remember { mutableStateOf(TextFieldValue()) }
     val listState = rememberLazyListState()

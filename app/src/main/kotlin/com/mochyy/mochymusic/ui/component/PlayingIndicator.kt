@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
@@ -37,6 +38,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mochyy.mochymusic.R
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -60,9 +63,11 @@ fun PlayingIndicator(
     // holds still while the player covers the app or the bars would bounce forever drawing frames behind it, likewise while the page it's on is opening, closing or sinking behind another since that page is one cached picture then and moving bars made it render again every frame
     val obscured = com.mochyy.mochymusic.LocalAppContentObscured.current
     val navTransition = LocalNavAnimatedContentScope.current?.transition
-    val held = remember(obscured, navTransition) {
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val held = remember(obscured, navTransition, lifecycleState) {
         derivedStateOf {
-            obscured.value || (navTransition != null &&
+            !lifecycleState.isAtLeast(Lifecycle.State.STARTED) ||
+                obscured.value || (navTransition != null &&
                 (navTransition.currentState != EnterExitState.Visible || navTransition.targetState != EnterExitState.Visible))
         }
     }
